@@ -1,0 +1,511 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Distance–Time & Speed–Time Graphs — Alex's Cycling Journey</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f6f9; color: #222; font-size: 15px; }
+
+  header { background: #1a4a8a; color: #fff; padding: 1.2rem 2rem; }
+  header h1 { font-size: 1.3rem; font-weight: 600; }
+  header p { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+
+  .main { display: grid; grid-template-columns: 1fr 1fr; gap: 0; min-height: calc(100vh - 70px); }
+
+  /* LEFT — simulation */
+  .sim-panel { background: #fff; padding: 1.4rem 1.6rem; border-right: 2px solid #dde3ee; overflow-y: auto; }
+  .sim-panel h2 { font-size: 1rem; color: #1a4a8a; margin-bottom: 0.8rem; font-weight: 600; }
+
+  .scenario-box { background: #eef3fb; border-left: 4px solid #1a4a8a; border-radius: 6px; padding: 0.9rem 1rem; margin-bottom: 1rem; font-size: 0.88rem; line-height: 1.6; color: #333; }
+  .scenario-box strong { color: #1a4a8a; }
+
+  .phase-legend { display: flex; flex-direction: column; gap: 5px; margin-bottom: 1rem; }
+  .phase-badge { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: #444; }
+  .phase-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  .slider-row { display: flex; align-items: center; gap: 10px; margin: 0.8rem 0 0.4rem; }
+  .slider-row label { font-size: 0.85rem; color: #555; white-space: nowrap; }
+  .slider-row input[type=range] { flex: 1; accent-color: #1a4a8a; }
+  #timeDisplay { font-size: 0.9rem; font-weight: 600; color: #1a4a8a; min-width: 55px; }
+
+  .phase-now { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #555; margin-bottom: 0.7rem; }
+  .phase-now-dot { width: 10px; height: 10px; border-radius: 50%; }
+
+  .graphs-col { display: flex; flex-direction: column; gap: 0.8rem; }
+  .graph-card { background: #f8f9fc; border: 1px solid #dde3ee; border-radius: 8px; padding: 0.8rem; }
+  .graph-card h3 { font-size: 0.82rem; font-weight: 600; color: #1a4a8a; margin-bottom: 6px; }
+
+  .metrics { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-top: 0.8rem; }
+  .metric { background: #f0f4fb; border-radius: 6px; padding: 0.6rem; text-align: center; }
+  .metric-val { font-size: 1.2rem; font-weight: 700; color: #1a4a8a; }
+  .metric-lbl { font-size: 0.7rem; color: #666; margin-top: 2px; }
+
+  .hint-box { margin-top: 0.8rem; background: #fffbe6; border: 1px solid #f5cc40; border-radius: 6px; padding: 0.7rem 0.9rem; font-size: 0.8rem; line-height: 1.6; color: #5a4500; }
+  .hint-box strong { color: #7a5c00; }
+
+  /* RIGHT — worksheet */
+  .ws-panel { background: #fff; padding: 1.4rem 1.6rem; overflow-y: auto; }
+  .ws-panel h2 { font-size: 1rem; color: #1a4a8a; margin-bottom: 0.3rem; font-weight: 600; }
+  .ws-subtitle { font-size: 0.8rem; color: #777; margin-bottom: 1rem; }
+
+  .section { margin-bottom: 1.4rem; }
+  .section-title { font-size: 0.9rem; font-weight: 700; color: #fff; background: #1a4a8a; padding: 5px 10px; border-radius: 5px; margin-bottom: 0.7rem; }
+  .question { margin-bottom: 0.9rem; }
+  .question p { font-size: 0.85rem; line-height: 1.6; color: #333; margin-bottom: 5px; }
+  .question p strong { color: #1a4a8a; }
+
+  input[type=text], textarea, select {
+    width: 100%; border: 1.5px solid #c5cfe0; border-radius: 5px; padding: 6px 9px;
+    font-size: 0.84rem; font-family: inherit; color: #222; background: #f9fbff;
+    transition: border-color 0.2s;
+  }
+  input[type=text]:focus, textarea:focus { border-color: #1a4a8a; outline: none; background: #fff; }
+  textarea { resize: vertical; }
+
+  .input-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .input-inline label { font-size: 0.83rem; color: #555; white-space: nowrap; }
+  .input-inline input { width: 90px; }
+
+  /* Graph grid for sketching */
+  .graph-grid { border: 1.5px solid #c5cfe0; border-radius: 6px; overflow: hidden; margin: 6px 0; background: #fff; }
+  .graph-grid canvas { display: block; width: 100%; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin: 6px 0; }
+  th { background: #1a4a8a; color: #fff; padding: 5px 8px; text-align: center; font-weight: 600; }
+  td { border: 1px solid #c5cfe0; padding: 5px 8px; text-align: center; }
+  td input[type=text] { border: none; background: transparent; text-align: center; width: 100%; font-size: 0.82rem; }
+  td input[type=text]:focus { background: #eef3fb; outline: none; }
+
+  .btn-check { background: #1a4a8a; color: #fff; border: none; padding: 8px 20px; border-radius: 6px; cursor: pointer; font-size: 0.88rem; font-weight: 600; margin-top: 0.8rem; }
+  .btn-check:hover { background: #15397a; }
+  .btn-reset { background: #fff; color: #1a4a8a; border: 1.5px solid #1a4a8a; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.88rem; margin-top: 0.8rem; margin-left: 8px; }
+
+  .feedback { margin-top: 0.6rem; font-size: 0.82rem; padding: 6px 10px; border-radius: 5px; display: none; }
+  .feedback.correct { background: #e6f7ee; color: #1a6b3c; border: 1px solid #7dd4a8; display: block; }
+  .feedback.wrong { background: #fdecea; color: #9b2a1a; border: 1px solid #f5a49a; display: block; }
+  .feedback.partial { background: #fffbe6; color: #7a5c00; border: 1px solid #f5cc40; display: block; }
+
+  .score-box { background: #eef3fb; border: 2px solid #1a4a8a; border-radius: 8px; padding: 1rem; margin-top: 1rem; text-align: center; display: none; }
+  .score-box .score-num { font-size: 2rem; font-weight: 700; color: #1a4a8a; }
+  .score-box p { font-size: 0.85rem; color: #555; margin-top: 4px; }
+
+  .own-scenario { background: #f4f6f9; border: 1.5px dashed #aab8d4; border-radius: 8px; padding: 1rem; }
+
+  @media (max-width: 800px) {
+    .main { grid-template-columns: 1fr; }
+    .sim-panel { border-right: none; border-bottom: 2px solid #dde3ee; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Distance–Time &amp; Speed–Time Graphs</h1>
+  <p>Alex's Morning Cycle to School &nbsp;|&nbsp; Interactive Activity &amp; Worksheet</p>
+</header>
+
+<div class="main">
+
+  <!-- ===== LEFT: SIMULATION ===== -->
+  <div class="sim-panel">
+    <h2>&#9654; Simulation — explore Alex's journey</h2>
+
+    <div class="scenario-box">
+      <strong>Scenario:</strong> Alex cycles from home to school (3 km away) in 14 minutes. He starts steadily, stops at a traffic light for 2 minutes, then speeds up to arrive on time.<br>
+      <strong>Drag the slider</strong> to move through the journey and watch both graphs update live.
+    </div>
+
+    <div class="phase-legend">
+      <div class="phase-badge"><span class="phase-dot" style="background:#1a6fb5;"></span>Phase 1 — steady cycling (0–6 min)</div>
+      <div class="phase-badge"><span class="phase-dot" style="background:#c94020;"></span>Phase 2 — stopped at traffic light (6–8 min)</div>
+      <div class="phase-badge"><span class="phase-dot" style="background:#0e8a5c;"></span>Phase 3 — faster cycling (8–14 min)</div>
+    </div>
+
+    <div class="slider-row">
+      <label for="simSlider">Time:</label>
+      <input type="range" id="simSlider" min="0" max="14" step="0.1" value="0">
+      <span id="timeDisplay">0.0 min</span>
+    </div>
+
+    <div class="phase-now">
+      <span class="phase-now-dot" id="phaseDot"></span>
+      <span id="phaseLabel"></span>
+    </div>
+
+    <div class="graphs-col">
+      <div class="graph-card">
+        <h3>Distance–time graph</h3>
+        <canvas id="dtC" width="420" height="200"></canvas>
+      </div>
+      <div class="graph-card">
+        <h3>Speed–time graph</h3>
+        <canvas id="stC" width="420" height="200"></canvas>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric"><div class="metric-val" id="mDist">0.00</div><div class="metric-lbl">Distance (km)</div></div>
+      <div class="metric"><div class="metric-val" id="mSpeed">0.00</div><div class="metric-lbl">Speed (km/min)</div></div>
+      <div class="metric"><div class="metric-val" id="mGrad">—</div><div class="metric-lbl">Gradient = speed</div></div>
+    </div>
+
+    <div class="hint-box" id="hintBox"><strong>Hint:</strong> Drag the slider to begin.</div>
+  </div>
+
+  <!-- ===== RIGHT: WORKSHEET ===== -->
+  <div class="ws-panel">
+    <h2>&#128221; Worksheet — Alex's Cycling Journey</h2>
+    <p class="ws-subtitle">Name: _________________________ &nbsp; Date: _____________ &nbsp; Class: _______</p>
+
+    <!-- SECTION A -->
+    <div class="section">
+      <div class="section-title">Section A — Reading values from the graphs</div>
+
+      <div class="question">
+        <p><strong>A1.</strong> Use the simulation to complete the table below. Set the slider to each time shown and record the distance.</p>
+        <table>
+          <tr><th>Time (min)</th><th>0</th><th>3</th><th>6</th><th>8</th><th>11</th><th>14</th></tr>
+          <tr><td>Distance (km)</td>
+            <td><input type="text" id="a1_0" placeholder="?"></td>
+            <td><input type="text" id="a1_3" placeholder="?"></td>
+            <td><input type="text" id="a1_6" placeholder="?"></td>
+            <td><input type="text" id="a1_8" placeholder="?"></td>
+            <td><input type="text" id="a1_11" placeholder="?"></td>
+            <td><input type="text" id="a1_14" placeholder="?"></td>
+          </tr>
+        </table>
+      </div>
+
+      <div class="question">
+        <p><strong>A2.</strong> Between which two times is Alex <em>not moving</em>? How can you tell from the distance–time graph?</p>
+        <textarea id="a2" rows="2" placeholder="Type your answer here..."></textarea>
+      </div>
+
+      <div class="question">
+        <p><strong>A3.</strong> What is Alex's speed shown on the speed–time graph during Phase 3 (8–14 min)?</p>
+        <div class="input-inline">
+          <input type="text" id="a3" placeholder="0.00"> <label>km/min</label>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION B -->
+    <div class="section">
+      <div class="section-title">Section B — Calculating speed from gradient</div>
+
+      <div class="question">
+        <p><strong>B1.</strong> Calculate Alex's speed during Phase 1 (0–6 min) using the gradient formula:<br>
+        <em>speed = change in distance ÷ change in time</em></p>
+        <div class="input-inline">
+          <label>Δd =</label><input type="text" id="b1_dd" placeholder="km">
+          <label>Δt =</label><input type="text" id="b1_dt" placeholder="min">
+          <label>Speed =</label><input type="text" id="b1_sp" placeholder="km/min">
+        </div>
+      </div>
+
+      <div class="question">
+        <p><strong>B2.</strong> Calculate Alex's speed during Phase 3 (8–14 min).</p>
+        <div class="input-inline">
+          <label>Δd =</label><input type="text" id="b2_dd" placeholder="km">
+          <label>Δt =</label><input type="text" id="b2_dt" placeholder="min">
+          <label>Speed =</label><input type="text" id="b2_sp" placeholder="km/min">
+        </div>
+      </div>
+
+      <div class="question">
+        <p><strong>B3.</strong> Which phase has the steeper gradient? What does a steeper gradient on a distance–time graph tell you?</p>
+        <textarea id="b3" rows="2" placeholder="Type your answer here..."></textarea>
+      </div>
+    </div>
+
+    <!-- SECTION C -->
+    <div class="section">
+      <div class="section-title">Section C — Sketching graphs</div>
+
+      <div class="question">
+        <p><strong>C1.</strong> Below is a blank distance–time graph. Sketch the shape of Alex's journey without looking at the simulation. Label each phase.</p>
+        <div class="graph-grid"><canvas id="sketchDT" width="440" height="180"></canvas></div>
+        <p style="font-size:0.75rem;color:#888;margin-top:3px;">Click and drag on the grid above to draw your sketch.</p>
+      </div>
+
+      <div class="question">
+        <p><strong>C2.</strong> Using your distance–time sketch, draw the corresponding speed–time graph below.</p>
+        <div class="graph-grid"><canvas id="sketchST" width="440" height="180"></canvas></div>
+        <p style="font-size:0.75rem;color:#888;margin-top:3px;">Click and drag on the grid above to draw your sketch.</p>
+        <button class="btn-reset" onclick="clearSketches()" style="margin-top:6px;margin-left:0;">Clear sketches</button>
+      </div>
+    </div>
+
+    <!-- SECTION D -->
+    <div class="section">
+      <div class="section-title">Section D — Explaining in words</div>
+
+      <div class="question">
+        <p><strong>D1.</strong> Explain in your own words why a <em>flat horizontal line</em> on a distance–time graph means the object is stationary.</p>
+        <textarea id="d1" rows="3" placeholder="Type your explanation here..."></textarea>
+      </div>
+
+      <div class="question">
+        <p><strong>D2.</strong> A student says: <em>"A steeper line on the speed–time graph means the object is faster."</em> Is this correct? Explain why or why not.</p>
+        <textarea id="d2" rows="3" placeholder="Type your answer here..."></textarea>
+      </div>
+
+      <div class="question">
+        <p><strong>D3.</strong> How does the gradient of the distance–time graph link to the speed–time graph? Use Alex's journey as an example in your answer.</p>
+        <textarea id="d3" rows="3" placeholder="Type your answer here..."></textarea>
+      </div>
+    </div>
+
+    <!-- SECTION E -->
+    <div class="section">
+      <div class="section-title">Section E — Create your own scenario</div>
+      <div class="own-scenario">
+        <p style="font-size:0.85rem;margin-bottom:0.8rem;color:#444;">Design your own journey with <strong>at least 3 different phases</strong>. Describe what happens in each phase, fill in the table, and sketch both graphs below.</p>
+
+        <div class="question">
+          <p><strong>E1.</strong> Describe your scenario:</p>
+          <textarea id="e1_desc" rows="2" placeholder="e.g. A bus journey from school to the shopping mall..."></textarea>
+        </div>
+
+        <div class="question">
+          <p><strong>E2.</strong> Fill in your journey data:</p>
+          <table>
+            <tr><th>Phase</th><th>Description</th><th>Duration (min)</th><th>Distance covered (km)</th><th>Speed (km/min)</th></tr>
+            <tr><td>1</td><td><input type="text" id="e2_p1d"></td><td><input type="text" id="e2_p1t"></td><td><input type="text" id="e2_p1dist"></td><td><input type="text" id="e2_p1s"></td></tr>
+            <tr><td>2</td><td><input type="text" id="e2_p2d"></td><td><input type="text" id="e2_p2t"></td><td><input type="text" id="e2_p2dist"></td><td><input type="text" id="e2_p2s"></td></tr>
+            <tr><td>3</td><td><input type="text" id="e2_p3d"></td><td><input type="text" id="e2_p3t"></td><td><input type="text" id="e2_p3dist"></td><td><input type="text" id="e2_p3s"></td></tr>
+          </table>
+        </div>
+
+        <div class="question">
+          <p><strong>E3.</strong> Sketch both graphs for your scenario:</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div>
+              <p style="font-size:0.78rem;color:#555;margin-bottom:4px;">Distance–time graph</p>
+              <div class="graph-grid"><canvas id="sketchE_DT" width="200" height="160"></canvas></div>
+            </div>
+            <div>
+              <p style="font-size:0.78rem;color:#555;margin-bottom:4px;">Speed–time graph</p>
+              <div class="graph-grid"><canvas id="sketchE_ST" width="200" height="160"></canvas></div>
+            </div>
+          </div>
+          <button class="btn-reset" onclick="clearScenarioSketches()" style="margin-top:6px;margin-left:0;">Clear sketches</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHECK ANSWERS -->
+    <div style="border-top:2px solid #dde3ee;padding-top:1rem;">
+      <button class="btn-check" onclick="checkAnswers()">&#10003; Check my answers</button>
+      <button class="btn-reset" onclick="resetAll()">Reset all</button>
+      <div class="score-box" id="scoreBox">
+        <div class="score-num" id="scoreNum">—</div>
+        <p id="scoreMsg"></p>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ===== SIMULATION ENGINE ===== */
+const phases = [
+  { start:0, end:6,  d0:0,   d1:1.2, color:'#1a6fb5', label:'Phase 1 — steady cycling (0–6 min)',           hint:'The line rises steadily → constant speed. Gradient = 1.2 ÷ 6 = 0.20 km/min. On the speed–time graph this is a flat horizontal line at 0.20.' },
+  { start:6, end:8,  d0:1.2, d1:1.2, color:'#c94020', label:'Phase 2 — stopped at traffic light (6–8 min)', hint:'The line is flat → zero speed. Gradient = 0 ÷ 2 = 0. Alex is not moving. The speed–time graph drops to 0.' },
+  { start:8, end:14, d0:1.2, d1:3.0, color:'#0e8a5c', label:'Phase 3 — faster cycling to school (8–14 min)', hint:'Steeper line than Phase 1 → greater constant speed. Gradient = 1.8 ÷ 6 = 0.30 km/min. Speed–time graph shows a higher flat line.' },
+];
+function getPhase(t){ return phases.find(p=>t>=p.start&&t<=p.end)||phases[phases.length-1]; }
+function getDist(t){ const p=getPhase(Math.min(t,14)); return p.d0+(Math.min(t,14)-p.start)/(p.end-p.start)*(p.d1-p.d0); }
+function getSpeed(t){ const p=getPhase(Math.min(t,14)); return (p.d1-p.d0)/(p.end-p.start); }
+
+const W=420,H=200;
+const pad={top:14,right:12,bottom:34,left:42};
+const iw=W-pad.left-pad.right, ih=H-pad.top-pad.bottom;
+function tX(t){return pad.left+(t/14)*iw;}
+function dY(d){return pad.top+ih-(d/3)*ih;}
+function sY(s){return pad.top+ih-(s/0.4)*ih;}
+
+function drawAxes(ctx,w,h,yLbl,yMax,yN,yFmt){
+  ctx.clearRect(0,0,w,h);
+  const gc='rgba(0,0,0,0.07)', ac='rgba(0,0,0,0.35)', tc='rgba(0,0,0,0.5)';
+  ctx.strokeStyle=gc; ctx.lineWidth=0.5;
+  for(let i=0;i<=yN;i++){const y=pad.top+(i/yN)*ih;ctx.beginPath();ctx.moveTo(pad.left,y);ctx.lineTo(pad.left+iw,y);ctx.stroke();}
+  for(let i=0;i<=7;i++){const x=tX(i*2);ctx.beginPath();ctx.moveTo(x,pad.top);ctx.lineTo(x,pad.top+ih);ctx.stroke();}
+  ctx.strokeStyle=ac;ctx.lineWidth=1.2;
+  ctx.beginPath();ctx.moveTo(pad.left,pad.top);ctx.lineTo(pad.left,pad.top+ih);ctx.lineTo(pad.left+iw,pad.top+ih);ctx.stroke();
+  ctx.fillStyle=tc;ctx.font='9px Arial';
+  ctx.textAlign='right';
+  for(let i=0;i<=yN;i++){const val=yMax-(i/yN)*yMax;const y=pad.top+(i/yN)*ih;ctx.fillText(yFmt(val),pad.left-3,y+3);}
+  ctx.textAlign='center';
+  for(let i=0;i<=7;i++){ctx.fillText(i*2+'',tX(i*2),pad.top+ih+13);}
+  ctx.fillText('Time (min)',pad.left+iw/2,h-2);
+  ctx.save();ctx.translate(11,pad.top+ih/2);ctx.rotate(-Math.PI/2);ctx.fillText(yLbl,0,0);ctx.restore();
+}
+
+function drawDT(t){
+  const c=document.getElementById('dtC').getContext('2d');
+  drawAxes(c,W,H,'Distance (km)',3,6,v=>v.toFixed(1));
+  phases.forEach(p=>{
+    c.beginPath();c.strokeStyle=p.color;c.lineWidth=2.5;
+    for(let i=0;i<=20;i++){const pt=p.start+(i/20)*(p.end-p.start);const d=p.d0+(i/20)*(p.d1-p.d0);i===0?c.moveTo(tX(pt),dY(d)):c.lineTo(tX(pt),dY(d));}
+    c.stroke();
+  });
+  const ct=Math.min(t,14), cd=getDist(ct);
+  c.beginPath();c.arc(tX(ct),dY(cd),5,0,Math.PI*2);c.fillStyle=getPhase(ct).color;c.fill();
+  c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();
+  const p=getPhase(ct);
+  if(t>p.start+0.3&&t<p.end){
+    const x1=tX(p.start),y1=dY(p.d0),x2=tX(Math.min(t,p.end)),y2=dY(getDist(Math.min(t,p.end)));
+    c.setLineDash([3,3]);c.strokeStyle='rgba(0,0,0,0.18)';c.lineWidth=1;
+    c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y1);c.stroke();
+    c.beginPath();c.moveTo(x2,y1);c.lineTo(x2,y2);c.stroke();
+    c.setLineDash([]);
+    c.fillStyle='rgba(0,0,0,0.4)';c.font='9px Arial';c.textAlign='center';
+    c.fillText('Δt',x1+(x2-x1)/2,y1+12);c.textAlign='right';c.fillText('Δd',x2-2,y1+(y2-y1)/2);
+  }
+}
+
+function drawST(t){
+  const c=document.getElementById('stC').getContext('2d');
+  drawAxes(c,W,H,'Speed (km/min)',0.4,4,v=>v.toFixed(2));
+  phases.forEach((p,i)=>{
+    const s=(p.d1-p.d0)/(p.end-p.start);
+    c.beginPath();c.strokeStyle=p.color;c.lineWidth=2.5;
+    c.moveTo(tX(p.start),sY(s));c.lineTo(tX(p.end),sY(s));c.stroke();
+    if(i<phases.length-1){
+      const ns=(phases[i+1].d1-phases[i+1].d0)/(phases[i+1].end-phases[i+1].start);
+      c.beginPath();c.strokeStyle='rgba(150,150,150,0.5)';c.lineWidth=1;c.setLineDash([3,3]);
+      c.moveTo(tX(p.end),sY(s));c.lineTo(tX(p.end),sY(ns));c.stroke();c.setLineDash([]);
+    }
+  });
+  const ct=Math.min(t,14);
+  c.beginPath();c.arc(tX(ct),sY(getSpeed(ct)),5,0,Math.PI*2);c.fillStyle=getPhase(ct).color;c.fill();
+  c.strokeStyle='#fff';c.lineWidth=1.5;c.stroke();
+}
+
+function updateSim(){
+  const t=parseFloat(document.getElementById('simSlider').value);
+  document.getElementById('timeDisplay').textContent=t.toFixed(1)+' min';
+  const d=getDist(Math.min(t,14)),s=getSpeed(Math.min(t,14)),p=getPhase(Math.min(t,14));
+  document.getElementById('mDist').textContent=d.toFixed(2);
+  document.getElementById('mSpeed').textContent=s.toFixed(2);
+  document.getElementById('mGrad').textContent=s.toFixed(2);
+  document.getElementById('phaseDot').style.background=p.color;
+  document.getElementById('phaseLabel').textContent=p.label;
+  document.getElementById('hintBox').innerHTML='<strong>Key idea:</strong> '+p.hint;
+  drawDT(t); drawST(t);
+}
+document.getElementById('simSlider').addEventListener('input',updateSim);
+updateSim();
+
+/* ===== SKETCH CANVASES ===== */
+function makeSketchCanvas(id,yLabel,isSpeed){
+  const canvas=document.getElementById(id);
+  const ctx=canvas.getContext('2d');
+  const w=canvas.width,h=canvas.height;
+  const lp={top:12,right:8,bottom:28,left:36};
+
+  function drawGrid(){
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle='rgba(0,0,0,0.06)';ctx.lineWidth=0.5;
+    for(let i=0;i<=10;i++){const x=lp.left+(i/10)*(w-lp.left-lp.right);ctx.beginPath();ctx.moveTo(x,lp.top);ctx.lineTo(x,lp.top+(h-lp.top-lp.bottom));ctx.stroke();}
+    for(let i=0;i<=6;i++){const y=lp.top+(i/6)*(h-lp.top-lp.bottom);ctx.beginPath();ctx.moveTo(lp.left,y);ctx.lineTo(w-lp.right,y);ctx.stroke();}
+    ctx.strokeStyle='rgba(0,0,0,0.35)';ctx.lineWidth=1.2;
+    ctx.beginPath();ctx.moveTo(lp.left,lp.top);ctx.lineTo(lp.left,lp.top+(h-lp.top-lp.bottom));ctx.lineTo(w-lp.right,lp.top+(h-lp.top-lp.bottom));ctx.stroke();
+    ctx.fillStyle='rgba(0,0,0,0.45)';ctx.font='8px Arial';
+    ctx.textAlign='center';ctx.fillText('Time',lp.left+(w-lp.left-lp.right)/2,h-2);
+    ctx.save();ctx.translate(9,lp.top+(h-lp.top-lp.bottom)/2);ctx.rotate(-Math.PI/2);ctx.fillText(yLabel,0,0);ctx.restore();
+  }
+
+  drawGrid();
+  canvas._drawGrid=drawGrid;
+
+  let drawing=false;
+  function getPos(e){
+    const r=canvas.getBoundingClientRect();
+    const sx=canvas.width/r.width;
+    if(e.touches){return{x:(e.touches[0].clientX-r.left)*sx,y:(e.touches[0].clientY-r.top)*sx};}
+    return{x:(e.clientX-r.left)*sx,y:(e.clientY-r.top)*sx};
+  }
+  canvas.addEventListener('mousedown',e=>{drawing=true;const p=getPos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.strokeStyle='#1a4a8a';ctx.lineWidth=2;ctx.lineCap='round';});
+  canvas.addEventListener('mousemove',e=>{if(!drawing)return;const p=getPos(e);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.moveTo(p.x,p.y);});
+  canvas.addEventListener('mouseup',()=>drawing=false);
+  canvas.addEventListener('mouseleave',()=>drawing=false);
+  canvas.addEventListener('touchstart',e=>{e.preventDefault();drawing=true;const p=getPos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.strokeStyle='#1a4a8a';ctx.lineWidth=2;ctx.lineCap='round';});
+  canvas.addEventListener('touchmove',e=>{e.preventDefault();if(!drawing)return;const p=getPos(e);ctx.lineTo(p.x,p.y);ctx.stroke();ctx.beginPath();ctx.moveTo(p.x,p.y);});
+  canvas.addEventListener('touchend',()=>drawing=false);
+}
+
+makeSketchCanvas('sketchDT','Distance');
+makeSketchCanvas('sketchST','Speed');
+makeSketchCanvas('sketchE_DT','Distance');
+makeSketchCanvas('sketchE_ST','Speed');
+
+function clearSketches(){
+  ['sketchDT','sketchST'].forEach(id=>{const c=document.getElementById(id);c._drawGrid&&c._drawGrid();});
+}
+function clearScenarioSketches(){
+  ['sketchE_DT','sketchE_ST'].forEach(id=>{const c=document.getElementById(id);c._drawGrid&&c._drawGrid();});
+}
+
+/* ===== ANSWER CHECKING ===== */
+function near(val,target,tol){return Math.abs(parseFloat(val)-target)<=tol;}
+function checkAnswers(){
+  let score=0,total=0;
+  function fb(id,correct,msg){
+    const el=document.getElementById(id+'_fb')||createFb(id);
+    el.className='feedback '+(correct?'correct':'wrong');
+    el.textContent=correct?'Correct! '+msg:'Not quite. '+msg;
+    if(correct)score++;total++;
+  }
+  function createFb(id){
+    const el=document.createElement('div');el.id=id+'_fb';
+    const parent=document.getElementById(id).closest('.question');
+    parent.appendChild(el);return el;
+  }
+
+  // A1
+  const a1={a1_0:0,a1_3:0.6,a1_6:1.2,a1_8:1.2,a1_11:2.1,a1_14:3.0};
+  let a1ok=true;
+  Object.entries(a1).forEach(([id,val])=>{if(!near(document.getElementById(id).value,val,0.15))a1ok=false;});
+  {const el=document.getElementById('a1_fb')||createFb2('a1_0');el.className='feedback '+(a1ok?'correct':'wrong');el.textContent=a1ok?'Correct! All values match the simulation.':'Some values are off — try dragging the slider to exact times and reading the distance carefully.';if(a1ok)score++;total++;}
+
+  // A3
+  fb('a3',near(document.getElementById('a3').value,0.30,0.03),'Speed in Phase 3 = 0.30 km/min (gradient = 1.8/6).');
+
+  // B1
+  fb('b1_dd',near(document.getElementById('b1_dd').value,1.2,0.15),'Δd = 1.2 km (from 0 to 1.2 km).');
+  fb('b1_dt',near(document.getElementById('b1_dt').value,6,0.5),'Δt = 6 min.');
+  fb('b1_sp',near(document.getElementById('b1_sp').value,0.20,0.03),'Speed = 1.2 ÷ 6 = 0.20 km/min.');
+
+  // B2
+  fb('b2_dd',near(document.getElementById('b2_dd').value,1.8,0.15),'Δd = 1.8 km (from 1.2 to 3.0 km).');
+  fb('b2_dt',near(document.getElementById('b2_dt').value,6,0.5),'Δt = 6 min.');
+  fb('b2_sp',near(document.getElementById('b2_sp').value,0.30,0.03),'Speed = 1.8 ÷ 6 = 0.30 km/min.');
+
+  const pct=Math.round(score/total*100);
+  const sb=document.getElementById('scoreBox');
+  sb.style.display='block';
+  document.getElementById('scoreNum').textContent=score+'/'+total;
+  document.getElementById('scoreMsg').textContent=pct>=80?'Excellent work! You have a strong understanding of distance–time graphs.':pct>=50?'Good effort! Review the sections marked incorrect and use the simulation to check.':'Keep going! Use the simulation slider to explore each phase and try again.';
+}
+
+function createFb2(id){
+  const el=document.createElement('div');el.id='a1_fb';
+  const parent=document.getElementById(id).closest('.question');
+  parent.appendChild(el);return el;
+}
+
+function resetAll(){
+  document.querySelectorAll('input[type=text],textarea').forEach(el=>el.value='');
+  document.querySelectorAll('.feedback').forEach(el=>el.style.display='none');
+  document.getElementById('scoreBox').style.display='none';
+  clearSketches();clearScenarioSketches();
+}
+</script>
+</body>
+</html>
